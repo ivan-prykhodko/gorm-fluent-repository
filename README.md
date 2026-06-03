@@ -1,0 +1,1 @@
+# GORM Fluent Abstract Repository
