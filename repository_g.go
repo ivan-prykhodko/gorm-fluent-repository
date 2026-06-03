@@ -7,6 +7,7 @@ import (
 )
 
 type RepositoryG[T any] struct {
+	I            gorm.Interface[T]
 	Ch           gorm.ChainInterface[T]
 	Generator    *QueryNameGenerator
 	Page         uint
@@ -16,7 +17,7 @@ type RepositoryG[T any] struct {
 
 func NewRepositoryG[T any](db *gorm.DB) *RepositoryG[T] {
 	return &RepositoryG[T]{
-		Ch: gorm.G[T](db),
+		I: gorm.G[T](db),
 	}
 }
 
@@ -29,12 +30,21 @@ func (r *RepositoryG[T]) CloneRepository() *RepositoryG[T] {
 	}
 
 	return &RepositoryG[T]{
+		I:            r.I,
 		Ch:           r.Ch,
 		Generator:    generator,
 		Page:         r.Page,
 		ItemsPerPage: r.ItemsPerPage,
 		IsNewSession: true,
 	}
+}
+
+func (r *RepositoryG[T]) Chain() gorm.ChainInterface[T] {
+	if r.Ch == nil {
+		// TODO: come up with better solution
+		r.Ch = r.I.Limit(-1)
+	}
+	return r.Ch
 }
 
 func (r *RepositoryG[T]) WithPaginator(page, itemsPerPage uint) (*RepositoryG[T], error) {
@@ -46,6 +56,7 @@ func (r *RepositoryG[T]) WithPaginator(page, itemsPerPage uint) (*RepositoryG[T]
 	}
 
 	return &RepositoryG[T]{
+		I:            r.I,
 		Ch:           r.Ch,
 		Generator:    r.Generator,
 		Page:         page,
